@@ -1,0 +1,35 @@
+{{- /* Adapted from rhoai-maas-guide manifests/02-platform-config (Apache-2.0); see NOTICE. */}}
+apiVersion: operator.openshift.io/v1
+kind: LeaderWorkerSetOperator
+metadata:
+  name: cluster
+spec:
+  logLevel: Normal
+  managementState: Managed
+  operatorLogLevel: Normal
+{{- if .Values.maas.enabled }}
+---
+# Kuadrant: Authorino and Limitador behind the MaaS gateway. install.sh then gives Authorino
+# its TLS listener, the serving-cert annotation and maas.authorinoReplicas replicas: those
+# objects belong to the Kuadrant operator, which would undo a Helm-owned copy on its next upgrade.
+apiVersion: kuadrant.io/v1beta1
+kind: Kuadrant
+metadata:
+  name: kuadrant
+  namespace: kuadrant-system
+spec:
+  observability:
+    enable: true
+{{- if .Values.maas.createGatewayClass }}
+---
+# The OpenShift Gateway API class; the cluster ingress operator provisions Istio for it.
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: openshift-default
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  controllerName: "openshift.io/gateway-controller/v1"
+{{- end }}
+{{- end }}

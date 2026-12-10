@@ -1,0 +1,75 @@
+{{- /* Adapted from rhoai-maas-guide manifests/04-rhoai-config (Apache-2.0); see NOTICE. */}}
+{{- $c := .Values.components }}
+{{- if and $c.ogx $c.llamastackoperator }}
+{{- fail "components: ogx needs llamastackoperator off (rhoai-maas-guide troubleshooting, issue 14)" }}
+{{- end }}
+{{- define "rhoai.state" }}{{ if . }}Managed{{ else }}Removed{{ end }}{{ end }}
+# The RHOAI operator creates default-dsci on install; install.sh hands it to this release first.
+apiVersion: dscinitialization.opendatahub.io/v2
+kind: DSCInitialization
+metadata:
+  name: default-dsci
+spec:
+  applicationsNamespace: redhat-ods-applications
+  monitoring:
+    managementState: {{ include "rhoai.state" .Values.monitoring.enabled }}
+    namespace: redhat-ods-monitoring
+    {{- if .Values.monitoring.enabled }}
+    metrics:
+      replicas: {{ .Values.monitoring.metrics.replicas }}
+      storage:
+        retention: {{ .Values.monitoring.metrics.retention }}
+        size: {{ .Values.monitoring.metrics.storage }}
+    {{- end }}
+  trustedCABundle:
+    customCABundle: ""
+    managementState: Managed
+---
+# A v2 DataScienceCluster: any component not listed would be Removed, so all are listed.
+kind: DataScienceCluster
+apiVersion: datasciencecluster.opendatahub.io/v2
+metadata:
+  name: default-dsc
+spec:
+  components:
+    aigateway:
+      managementState: {{ include "rhoai.state" .Values.maas.enabled }}
+      modelsAsAService:
+        managementState: {{ include "rhoai.state" .Values.maas.enabled }}
+    aipipelines:
+      managementState: {{ include "rhoai.state" $c.aipipelines }}
+    dashboard:
+      managementState: {{ include "rhoai.state" $c.dashboard }}
+    feastoperator:
+      managementState: {{ include "rhoai.state" $c.feastoperator }}
+    kserve:
+      managementState: {{ include "rhoai.state" $c.kserve }}
+      rawDeploymentServiceConfig: Headed
+    kueue:
+      defaultClusterQueueName: default
+      defaultLocalQueueName: default
+      managementState: Removed
+    llamastackoperator:
+      managementState: {{ include "rhoai.state" $c.llamastackoperator }}
+    mlflowoperator:
+      managementState: {{ include "rhoai.state" $c.mlflowoperator }}
+    modelregistry:
+      managementState: {{ include "rhoai.state" $c.modelregistry }}
+      registriesNamespace: rhoai-model-registries
+    ogx:
+      managementState: {{ include "rhoai.state" $c.ogx }}
+    ray:
+      managementState: {{ include "rhoai.state" $c.ray }}
+    trainer:
+      managementState: Removed
+    trainingoperator:
+      managementState: {{ include "rhoai.state" $c.trainingoperator }}
+    trustyai:
+      managementState: {{ include "rhoai.state" $c.trustyai }}
+      eval:
+        lmeval:
+          permitCodeExecution: deny
+          permitOnline: deny
+    workbenches:
+      managementState: {{ include "rhoai.state" $c.workbenches }}
+      workbenchNamespace: rhods-notebooks

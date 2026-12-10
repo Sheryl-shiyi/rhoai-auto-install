@@ -1,0 +1,5 @@
+apiVersion: v2
+name: rhoai-operators
+description: Operator Subscriptions for the RHOAI platform (namespaces and OperatorGroups are created by install.sh)
+type: application
+version: 0.1.0

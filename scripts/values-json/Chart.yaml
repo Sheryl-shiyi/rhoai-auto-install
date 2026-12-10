@@ -1,0 +1,5 @@
+apiVersion: v2
+name: values-json
+description: Not deployed. install.sh renders it to read values.yaml as JSON, so no yq or PyYAML is needed.
+type: application
+version: 0.1.0

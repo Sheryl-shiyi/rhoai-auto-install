@@ -1,0 +1,5 @@
+apiVersion: v2
+name: rhoai-platform
+description: DSCInitialization and DataScienceCluster for RHOAI 3.5, MaaS through aigateway
+type: application
+version: 0.1.0

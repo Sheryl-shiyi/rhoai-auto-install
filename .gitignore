@@ -1,0 +1,4 @@
+environment.yaml
+*.local.yaml
+.DS_Store
+__pycache__/

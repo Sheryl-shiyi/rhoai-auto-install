@@ -1,0 +1,24 @@
+# Versions
+
+The pins in `values.yaml`, and why.
+
+| Component | Pin | Approval | Why |
+|---|---|---|---|
+| RHOAI | `rhods-operator.3.5.4`, channel `stable-3.5` | **Manual** | the release rhoai-maas-guide is validated on |
+| RHCL | `rhcl-operator.v1.4.4`, channel `stable-1.4` | **Manual** | `stable` heads at 1.4.3, whose wasm-shim holds responses open on upstream errors and compressed bodies. 1.5.0 is untested here |
+| `AUTH_SERVICE_TIMEOUT` | `2s` | — | the 200ms default is too short (RHOAIENG-71638); rhoai-maas-guide suggests 10s, 2s is what maas-pulse runs and has tested |
+| NVIDIA GPU Operator | channel `v26.3` | Automatic | runs the maas-pulse demo cluster; the guide still names v25.3 |
+| cert-manager | channel `stable-v1` | Automatic | as in the guide |
+| LeaderWorkerSet | channel `stable-v1.0` | Automatic | as in the guide |
+| NFD | channel `stable` | Automatic | as in the guide |
+| Cluster Observability Operator | channel `stable` | Automatic | as in the guide |
+| MaaS Postgres | `registry.redhat.io/rhel9/postgresql-16@sha256:18c881e2…` | — | as in the guide: one pod, 20Gi |
+
+**Matches rhoai-maas-guide commit `d2e6c3b` (2026-12-10).** Its tags are `rhoai3.5` and
+`rhoai3.5.2`; its main branch is validated on 3.5.4.
+
+## Tested
+
+| Date | Cluster | Result |
+|---|---|---|
+| 2026-12-10 | OpenShift 4.21.42 on AWS us-east-2, fresh (cert-manager already installed by the provider: detected and left alone) | first install 6 min, `verify.sh` 23/23; re-run 1 min 40 s, 23/23, Postgres password kept; `/v1/models` 200 with a token; maas-api schema v5 in the `maas` database |

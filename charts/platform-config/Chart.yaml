@@ -1,0 +1,5 @@
+apiVersion: v2
+name: rhoai-platform-config
+description: What the DataScienceCluster needs first - the LeaderWorkerSet instance, Kuadrant and the MaaS GatewayClass
+type: application
+version: 0.1.0

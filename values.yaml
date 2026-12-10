@@ -1,0 +1,102 @@
+# rhoai-auto-install: the one configuration file.
+#
+# install.sh passes this file to every chart. Versions follow rhoai-maas-guide
+# (https://github.com/rh-aiservices-bu/rhoai-maas-guide): see docs/versions.md for the commit
+# they match and docs/upgrade.md for moving to the next RHOAI release.
+
+cluster:
+  # Detected by install.sh when empty: the apps domain (ingresses.config/cluster) and the
+  # default ingress certificate's Secret in openshift-ingress.
+  appsDomain: ""
+  ingressCertName: ""
+
+operators:
+  # RHOAI is pinned: Manual approval, and install.sh approves only the InstallPlan for this CSV.
+  rhoai:
+    install: true
+    channel: stable-3.5
+    startingCSV: rhods-operator.3.5.4
+  # RHCL 1.4.4 on stable-1.4: `stable` heads at 1.4.3, whose wasm-shim holds gateway responses
+  # open on upstream errors and compressed bodies. RHCL 1.5.0 is untested here (maas-pulse T37).
+  rhcl:
+    install: true
+    channel: stable-1.4
+    startingCSV: rhcl-operator.v1.4.4
+    # The gateway's auth timeout (RHOAIENG-71638); the 200ms default is too short.
+    authServiceTimeout: 2s
+  certManager:
+    install: true
+    channel: stable-v1
+  leaderWorkerSet:
+    install: true
+    channel: stable-v1.0
+  nfd:
+    install: true
+    channel: stable
+  gpuOperator:
+    install: true
+    # v26.3 runs the maas-pulse demo cluster; rhoai-maas-guide still names v25.3.
+    channel: v26.3
+  observability:
+    install: true
+    channel: stable
+
+# DataScienceCluster components. Unlisted components are Removed in a v2 DSC.
+components:
+  dashboard: true
+  kserve: true
+  modelregistry: true
+  aipipelines: true
+  workbenches: true
+  llamastackoperator: false
+  trustyai: false
+  ray: false
+  feastoperator: false
+  mlflowoperator: false
+  trainingoperator: false
+  ogx: false
+
+# Models-as-a-Service platform: RHCL/Kuadrant, the MaaS Gateway, its Postgres and the
+# `aigateway.modelsAsAService` component. Apps register models and subscriptions on top.
+maas:
+  enabled: true
+  # Default maas.<apps domain>.
+  hostname: ""
+  # install.sh sets false when the cluster already has the openshift-default GatewayClass.
+  createGatewayClass: true
+  # Authorino serves every request's auth check: one replica rate-limited itself on
+  # TokenReviews under load (maas-pulse, ~30% rejected at 4 req/s); three removed it.
+  authorinoReplicas: 3
+  gatewayResources:
+    requests:
+      cpu: 500m
+      memory: 256Mi
+    limits:
+      cpu: "2"
+      memory: 2Gi
+  # A single Postgres pod, as in rhoai-maas-guide: fine for demos, not for production.
+  postgres:
+    image: registry.redhat.io/rhel9/postgresql-16@sha256:18c881e262861c94e59de14b4723c635acc5c5d82ce59297341a2feebc3ab05e
+    storage: 20Gi
+
+# GPU layer on AWS: NFD, the NVIDIA GPU Operator, and GPU MachineSets cloned from the
+# installer's worker MachineSet with the nvidia.com/gpu:NoSchedule taint.
+gpu:
+  enabled: true
+  # Created at 0 so nothing is billed until someone scales them up.
+  replicas: 0
+  machineSets:
+    - name: gpu-l40s
+      instanceType: g6e.2xlarge
+      volumeGiB: 500
+    - name: gpu-a10g
+      instanceType: g5.4xlarge
+      volumeGiB: 250
+
+# Cluster Observability Operator plus the DSCI metrics stack (Perses dashboards, MaaS usage).
+monitoring:
+  enabled: true
+  metrics:
+    replicas: 1
+    retention: 90d
+    storage: 5Gi

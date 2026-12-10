@@ -1,0 +1,60 @@
+{{- /* Adapted from rhoai-maas-guide manifests/02-platform-config (Apache-2.0); see NOTICE. */}}
+{{- if .Values.maas.enabled }}
+{{- $domain := required "cluster.appsDomain is required (install.sh detects it)" .Values.cluster.appsDomain }}
+{{- $host := .Values.maas.hostname | default (printf "maas.%s" $domain) }}
+{{- $cert := required "cluster.ingressCertName is required (install.sh detects it)" .Values.cluster.ingressCertName }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: maas-gateway-options
+  namespace: openshift-ingress
+data:
+  deployment: |
+    spec:
+      template:
+        spec:
+          containers:
+          - name: istio-proxy
+            resources:
+              {{- toYaml .Values.maas.gatewayResources | nindent 14 }}
+---
+# Apps attach routes from any namespace labelled maas.opendatahub.io/gateway-access=true, so
+# installing an app never means editing this Gateway.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: maas-default-gateway
+  namespace: openshift-ingress
+  annotations:
+    # RHOAI leaves this Gateway alone, so the resources above survive its reconciles.
+    opendatahub.io/managed: "false"
+    security.opendatahub.io/authorino-tls-bootstrap: "true"
+spec:
+  gatewayClassName: openshift-default
+  infrastructure:
+    parametersRef:
+      group: ""
+      kind: ConfigMap
+      name: maas-gateway-options
+  listeners:
+    {{- range list "http" "https" }}
+    - name: {{ . }}
+      hostname: {{ $host }}
+      port: {{ if eq . "http" }}80{{ else }}443{{ end }}
+      protocol: {{ upper . }}
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              maas.opendatahub.io/gateway-access: "true"
+      {{- if eq . "https" }}
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - group: ""
+            kind: Secret
+            name: {{ $cert }}
+      {{- end }}
+    {{- end }}
+{{- end }}

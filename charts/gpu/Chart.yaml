@@ -1,0 +1,5 @@
+apiVersion: v2
+name: rhoai-gpu
+description: Node Feature Discovery and the NVIDIA GPU ClusterPolicy (install.sh adds the GPU MachineSets)
+type: application
+version: 0.1.0

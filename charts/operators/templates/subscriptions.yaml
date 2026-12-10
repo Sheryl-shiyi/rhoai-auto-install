@@ -1,0 +1,56 @@
+{{- /*
+Operator Subscriptions. install.sh creates each namespace and OperatorGroup first (only when
+missing, so a cluster that already has one is not given a second), and sets `install: false`
+for any operator that is already subscribed. Pinned operators use Manual approval with a
+startingCSV; install.sh approves only the InstallPlan that installs exactly that CSV.
+*/}}
+{{- define "rhoai.subscription" }}
+---
+apiVersion: operators.coreos.com/v1alpha1
+kind: Subscription
+metadata:
+  name: {{ .name }}
+  namespace: {{ .namespace }}
+  annotations:
+    # Removing the release must not remove operators that the cluster depends on.
+    helm.sh/resource-policy: keep
+spec:
+  channel: {{ .channel }}
+  name: {{ .package }}
+  source: {{ .source | default "redhat-operators" }}
+  sourceNamespace: openshift-marketplace
+  {{- if .startingCSV }}
+  installPlanApproval: Manual
+  startingCSV: {{ .startingCSV }}
+  {{- else }}
+  installPlanApproval: Automatic
+  {{- end }}
+  {{- with .env }}
+  config:
+    env:
+      {{- toYaml . | nindent 6 }}
+  {{- end }}
+{{- end }}
+
+{{- $o := .Values.operators }}
+{{- if $o.certManager.install }}
+{{- include "rhoai.subscription" (dict "name" "openshift-cert-manager-operator" "namespace" "cert-manager-operator" "package" "openshift-cert-manager-operator" "channel" $o.certManager.channel) }}
+{{- end }}
+{{- if $o.leaderWorkerSet.install }}
+{{- include "rhoai.subscription" (dict "name" "leader-worker-set" "namespace" "openshift-lws-operator" "package" "leader-worker-set" "channel" $o.leaderWorkerSet.channel) }}
+{{- end }}
+{{- if and .Values.maas.enabled $o.rhcl.install }}
+{{- include "rhoai.subscription" (dict "name" "rhcl-operator" "namespace" "openshift-operators" "package" "rhcl-operator" "channel" $o.rhcl.channel "startingCSV" $o.rhcl.startingCSV "env" (list (dict "name" "AUTH_SERVICE_TIMEOUT" "value" $o.rhcl.authServiceTimeout))) }}
+{{- end }}
+{{- if $o.rhoai.install }}
+{{- include "rhoai.subscription" (dict "name" "rhods-operator" "namespace" "redhat-ods-operator" "package" "rhods-operator" "channel" $o.rhoai.channel "startingCSV" $o.rhoai.startingCSV) }}
+{{- end }}
+{{- if and .Values.gpu.enabled $o.nfd.install }}
+{{- include "rhoai.subscription" (dict "name" "nfd" "namespace" "openshift-nfd" "package" "nfd" "channel" $o.nfd.channel) }}
+{{- end }}
+{{- if and .Values.gpu.enabled $o.gpuOperator.install }}
+{{- include "rhoai.subscription" (dict "name" "gpu-operator-certified" "namespace" "nvidia-gpu-operator" "package" "gpu-operator-certified" "channel" $o.gpuOperator.channel "source" "certified-operators") }}
+{{- end }}
+{{- if and .Values.monitoring.enabled $o.observability.install }}
+{{- include "rhoai.subscription" (dict "name" "cluster-observability-operator" "namespace" "openshift-cluster-observability-operator" "package" "cluster-observability-operator" "channel" $o.observability.channel) }}
+{{- end }}

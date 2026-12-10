@@ -1,0 +1,5 @@
+apiVersion: v2
+name: rhoai-maas
+description: The MaaS platform - its Gateway and Postgres - before the DataScienceCluster enables modelsAsAService
+type: application
+version: 0.1.0
