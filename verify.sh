@@ -60,6 +60,8 @@ if [ "$MAAS" = true ]; then
   check "Postgres available" sh -c "oc get deployment postgres -n redhat-ods-applications -o jsonpath='{.status.availableReplicas}' | grep -q 1"
   check "maas-api available" sh -c "oc get deployment -A --field-selector metadata.name=maas-api -o jsonpath='{.items[0].status.availableReplicas}' | grep -q '[1-9]'"
   HOST=$(oc get gateway maas-default-gateway -n openshift-ingress -o jsonpath='{.spec.listeners[0].hostname}' 2>/dev/null)
+  check "dashboard Gen AI Studio and Models-as-a-Service pages on" sh -c "oc get odhdashboardconfig odh-dashboard-config -n redhat-ods-applications -o jsonpath='{.spec.dashboardConfig.genAiStudio} {.spec.dashboardConfig.modelAsService}' | grep -q 'true true'"
+  [ "$MON" = true ] && check "dashboard Observe & monitor on" sh -c "oc get odhdashboardconfig odh-dashboard-config -n redhat-ods-applications -o jsonpath='{.spec.dashboardConfig.observabilityDashboard}' | grep -q true"
   check "https://${HOST}/v1/models answers (401 without a credential)" sh -c "curl -sk -o /dev/null -w '%{http_code}' --max-time 10 https://${HOST}/v1/models | grep -q -e 401 -e 200"
 fi
 

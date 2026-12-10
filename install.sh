@@ -214,10 +214,11 @@ wait_for "DataScienceCluster Ready" 1500 sh -c \
 if [ "$MAAS" = true ]; then
   step "6/8 MaaS API"
   wait_for "maas-api available" 600 sh -c "oc get deployment -A --field-selector metadata.name=maas-api -o jsonpath='{.items[0].status.availableReplicas}' | grep -q '[1-9]'"
-  # The dashboard's Gen AI Studio and Models-as-a-Service pages.
+  # The dashboard's Gen AI Studio and Models-as-a-Service pages, and Observe & monitor (the MaaS
+  # usage dashboards, which need the monitoring layer).
   oc patch odhdashboardconfig odh-dashboard-config -n redhat-ods-applications --type merge \
-    -p '{"spec":{"dashboardConfig":{"genAiStudio":true,"modelAsService":true}}}' >/dev/null 2>&1 \
-    && info "dashboard: Gen AI Studio and Models-as-a-Service on" || warn "could not set the dashboard flags"
+    -p "{\"spec\":{\"dashboardConfig\":{\"genAiStudio\":true,\"modelAsService\":true,\"observabilityDashboard\":$MON}}}" >/dev/null 2>&1 \
+    && info "dashboard: Gen AI Studio, Models-as-a-Service on; Observe & monitor $MON" || warn "could not set the dashboard flags"
 else
   step "6/8 MaaS API: skipped"
 fi

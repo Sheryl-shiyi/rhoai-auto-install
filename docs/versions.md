@@ -22,3 +22,4 @@ The pins in `values.yaml`, and why.
 | Date | Cluster | Result |
 |---|---|---|
 | 2026-12-10 | OpenShift 4.21.42 on AWS us-east-2, fresh (cert-manager already installed by the provider: detected and left alone) | first install 6 min, `verify.sh` 23/23; re-run 1 min 40 s, 23/23, Postgres password kept; `/v1/models` 200 with a token; maas-api schema v5 in the `maas` database |
+| 2026-12-10 | same cluster, after adding the Observe & monitor flag | re-run 25/25; then maas-pulse installed on top with its own `all-in-one.sh` (app only) |

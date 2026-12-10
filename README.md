@@ -17,7 +17,7 @@ oc login --server=https://api.<cluster>:6443 ...
 |---|---|---|
 | Operators | RHOAI (pinned), cert-manager, LeaderWorkerSet | always |
 | Platform | DSCInitialization, DataScienceCluster: dashboard, kserve, model registry, AI pipelines, workbenches | `components.*` |
-| **MaaS** | Red Hat Connectivity Link 1.4.4 (Kuadrant, Authorino with TLS and 3 replicas), the `maas-default-gateway` (2Gi proxy), Postgres, `aigateway.modelsAsAService`, maas-api, dashboard pages | `maas.enabled` (on) |
+| **MaaS** | Red Hat Connectivity Link 1.4.4 (Kuadrant, Authorino with TLS and 3 replicas), the `maas-default-gateway` (2Gi proxy), Postgres, `aigateway.modelsAsAService`, maas-api, dashboard pages (Gen AI Studio, Models-as-a-Service, Observe & monitor) | `maas.enabled` (on) |
 | **GPU** | Node Feature Discovery, NVIDIA GPU Operator and ClusterPolicy, GPU MachineSets (L40S, A10G) with the `nvidia.com/gpu:NoSchedule` taint, **created at 0 replicas** | `gpu.enabled` (on) |
 | Monitoring | user-workload monitoring, Cluster Observability Operator, DSCI metrics (90 days) | `monitoring.enabled` (on) |
 
