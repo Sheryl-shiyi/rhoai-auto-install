@@ -38,6 +38,26 @@ or `--set key=value`:
   installed, but you add GPU nodes yourself.
 - On your machine: `oc`, `helm` 3 and `python3`. Works with macOS's own bash 3.2.
 
+## How the test clusters were provisioned
+
+Every test run so far used a cluster from the **Red Hat Demo Platform** (RHDP, open to Red Hat
+associates and partners), catalog item **"OpenShift Container Platform Cluster (Multi-Cloud)"**:
+
+| Option | Chosen | Not tested yet |
+|---|---|---|
+| Cloud provider | **AWS** (us-east-2); takes about an hour to deploy | CNV (OpenShift Virtualization): cheaper and faster, but no AWS, so no GPU MachineSets |
+| Cluster size | **Multi-node**: 3 control-plane nodes that also run workloads, plus 2 workers (m5a.4xlarge) | Single Node OpenShift |
+| OpenShift version | **4.21** (4.21.42 and 4.21.45) | 4.20, the catalog default and this repo's minimum |
+
+Apart from the cluster itself, such a cluster comes with authentication through Red Hat build of
+Keycloak (a `Keycloak` in namespace `keycloak` runs the console login), ingress certificates from
+cert-manager, and optionally OpenShift Lightspeed. `install.sh` finds cert-manager and leaves it
+alone; maas-pulse imports its OIDC demo realm into that Keycloak. The optional "Open Environment"
+AWS credentials are not needed: the GPU MachineSets go through the cluster's own machine API.
+
+Any other OpenShift 4.20+ cluster on AWS should work the same way. Each run's results are in
+[docs/versions.md](docs/versions.md#tested).
+
 ## How it works
 
 `install.sh` runs eight steps, each waiting for the one before. The order comes from
