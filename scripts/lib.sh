@@ -22,9 +22,10 @@ wait_for() {
 values() {
   python3 -I -c "import json,sys; v=json.loads(sys.stdin.read()); r=($1); print(json.dumps(r) if isinstance(r,(dict,list)) else ('' if r is None else (str(r).lower() if isinstance(r,bool) else r)))" <<<"$VALUES_JSON"
 }
+# load_values [--set ...]: VALUE_ARGS (set by the caller) holds -f values.yaml plus any -f files.
 load_values() {
-  VALUES_JSON=$(helm template v "$ROOT/scripts/values-json" -f "$VALUES_FILE" "$@" | grep -v -e '^#' -e '^---' | tr -d '\n') \
-    || die "could not read $VALUES_FILE"
+  VALUES_JSON=$(helm template v "$ROOT/scripts/values-json" "${VALUE_ARGS[@]}" "$@" | grep -v -e '^#' -e '^---' | tr -d '\n') \
+    || die "could not read the values files (${VALUE_ARGS[*]})"
 }
 
 # Version compare: version_lt 1.4.3 1.4.4 is true.

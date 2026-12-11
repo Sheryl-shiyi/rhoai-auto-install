@@ -1,20 +1,11 @@
 rhoai-auto-install
 Copyright 2026 Sheryl Wang
 
-This product includes material adapted from the following projects, both licensed under the
-Apache License, Version 2.0:
+This product includes material adapted from rhoai-maas-guide,
+https://github.com/rh-aiservices-bu/rhoai-maas-guide, at commit d2e6c3b (2026-12-10), licensed
+under the Apache License, Version 2.0.
 
-- rhoai-maas-guide, https://github.com/rh-aiservices-bu/rhoai-maas-guide
-  at commit d2e6c3b (2026-12-10).
-  Adapted: the operator Subscriptions, the Gateway and its resource ConfigMap, the Kuadrant and
-  Authorino setup, the Postgres manifests, the DSCInitialization and DataScienceCluster, the NFD
-  instance and GPU ClusterPolicy (charts/*), and the install order and readiness waits of
-  scripts/setup-maas.sh (install.sh).
-
-- ai-accelerator, https://github.com/redhat-ai-services/ai-accelerator
-  at commit f1644d3 (2026-10-26).
-  Adapted: the idea of cloning the installer's worker MachineSet into GPU MachineSets
-  (scripts/gpu-machinesets.py, rewritten) and of pinning operators with Manual approval plus an
-  approved InstallPlan (install.sh).
-
-Ideas only, no code: rhpds/rhai-features-workshop (no license), for its Argo CD layout.
+Adapted: the operator Subscriptions, the Gateway and its resource ConfigMap, the Kuadrant and
+Authorino setup, the Postgres manifests, the DSCInitialization and DataScienceCluster, the NFD
+instance and GPU ClusterPolicy (charts/*), and the install order and readiness waits of
+scripts/setup-maas.sh (install.sh).

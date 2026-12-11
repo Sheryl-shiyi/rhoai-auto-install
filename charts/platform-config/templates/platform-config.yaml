@@ -1,4 +1,5 @@
 {{- /* Adapted from rhoai-maas-guide manifests/02-platform-config (Apache-2.0); see NOTICE. */}}
+{{- if .Values.instances.leaderWorkerSet }}
 apiVersion: operator.openshift.io/v1
 kind: LeaderWorkerSetOperator
 metadata:
@@ -7,7 +8,9 @@ spec:
   logLevel: Normal
   managementState: Managed
   operatorLogLevel: Normal
+{{- end }}
 {{- if .Values.maas.enabled }}
+{{- if .Values.instances.kuadrant }}
 ---
 # Kuadrant: Authorino and Limitador behind the MaaS gateway. install.sh then gives Authorino
 # its TLS listener, the serving-cert annotation and maas.authorinoReplicas replicas: those
@@ -20,6 +23,7 @@ metadata:
 spec:
   observability:
     enable: true
+{{- end }}
 {{- if .Values.maas.createGatewayClass }}
 ---
 # The OpenShift Gateway API class; the cluster ingress operator provisions Istio for it.

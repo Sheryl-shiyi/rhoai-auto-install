@@ -1,18 +1,20 @@
 #!/usr/bin/env bash
 # Check that the platform is what apps on top of it (maas-pulse) expect. Read-only.
-#   ./verify.sh [-f values.yaml] [--set key=value]
+#   ./verify.sh [-f my-values.yaml]... [--set key=value]...   (the same settings install.sh got)
 # Exits non-zero if any check fails.
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")" && pwd)
 . "$ROOT/scripts/lib.sh"
-VALUES_FILE="$ROOT/values.yaml"; SETS=()
+VALUE_ARGS=(-f "$ROOT/values.yaml"); SETS=()
 while [ $# -gt 0 ]; do
   case "$1" in
-    -f|--values) VALUES_FILE=$2; shift 2 ;;
+    -f|--values) VALUE_ARGS+=(-f "$2"); shift 2 ;;
     --set) SETS+=(--set "$2"); shift 2 ;;
-    *) die "unknown argument: $1" ;;
+    -h|--help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;;
+    *) die "unknown argument: $1 (see --help)" ;;
   esac
 done
+for tool in oc helm python3 curl; do command -v "$tool" >/dev/null || die "$tool is not installed"; done
 load_values ${SETS[@]+"${SETS[@]}"}
 MAAS=$(values "v['maas']['enabled']"); GPU=$(values "v['gpu']['enabled']"); MON=$(values "v['monitoring']['enabled']")
 PASS=0; FAIL=0
@@ -52,7 +54,7 @@ if [ "$MAAS" = true ]; then
   check "Kuadrant Ready" cond kuadrant kuadrant kuadrant-system Ready
   check "Authorino serving certificate present" oc get secret authorino-server-cert -n kuadrant-system
   WANT=$(values "v['maas']['authorinoReplicas']")
-  check "Authorino replicas ${WANT}" sh -c "test \"\$(oc get authorino authorino -n kuadrant-system -o jsonpath='{.spec.replicas}')\" = $WANT"
+  check "Authorino ${WANT} replicas ready" sh -c "test \"\$(oc get deployment authorino -n kuadrant-system -o jsonpath='{.status.readyReplicas}')\" = $WANT"
   check "MaaS Gateway programmed" cond gateway maas-default-gateway openshift-ingress Programmed
   LIMIT=$(oc get pods -n openshift-ingress -l gateway.networking.k8s.io/gateway-name=maas-default-gateway -o jsonpath='{.items[0].spec.containers[?(@.name=="istio-proxy")].resources.limits.memory}' 2>/dev/null)
   check "gateway istio-proxy memory limit ${LIMIT:-?} (want $(values "v['maas']['gatewayResources']['limits']['memory']"))" test "$LIMIT" = "$(values "v['maas']['gatewayResources']['limits']['memory']")"
@@ -60,16 +62,18 @@ if [ "$MAAS" = true ]; then
   check "Postgres available" sh -c "oc get deployment postgres -n redhat-ods-applications -o jsonpath='{.status.availableReplicas}' | grep -q 1"
   check "maas-api available" sh -c "oc get deployment -A --field-selector metadata.name=maas-api -o jsonpath='{.items[0].status.availableReplicas}' | grep -q '[1-9]'"
   HOST=$(oc get gateway maas-default-gateway -n openshift-ingress -o jsonpath='{.spec.listeners[0].hostname}' 2>/dev/null)
-  check "dashboard Gen AI Studio and Models-as-a-Service pages on" sh -c "oc get odhdashboardconfig odh-dashboard-config -n redhat-ods-applications -o jsonpath='{.spec.dashboardConfig.genAiStudio} {.spec.dashboardConfig.modelAsService}' | grep -q 'true true'"
-  [ "$MON" = true ] && check "dashboard Observe & monitor on" sh -c "oc get odhdashboardconfig odh-dashboard-config -n redhat-ods-applications -o jsonpath='{.spec.dashboardConfig.observabilityDashboard}' | grep -q true"
+  [ "$(values "v['components']['dashboard']")" = true ] && check "dashboard Gen AI Studio and Models-as-a-Service pages on" sh -c "oc get odhdashboardconfig odh-dashboard-config -n redhat-ods-applications -o jsonpath='{.spec.dashboardConfig.genAiStudio} {.spec.dashboardConfig.modelAsService}' | grep -q 'true true'"
+  [ "$MON" = true ] && [ "$(values "v['components']['dashboard']")" = true ] && check "dashboard Observe & monitor on" sh -c "oc get odhdashboardconfig odh-dashboard-config -n redhat-ods-applications -o jsonpath='{.spec.dashboardConfig.observabilityDashboard}' | grep -q true"
   check "https://${HOST}/v1/models answers (401 without a credential)" sh -c "curl -sk -o /dev/null -w '%{http_code}' --max-time 10 https://${HOST}/v1/models | grep -q -e 401 -e 200"
 fi
 
 if [ "$GPU" = true ]; then
   step "GPU layer"
-  check "NodeFeatureDiscovery instance" oc get nodefeaturediscovery nfd-instance -n openshift-nfd
-  check "GPU ClusterPolicy" oc get clusterpolicy gpu-cluster-policy
-  for t in $(values "' '.join(m['instanceType'] for m in v['gpu']['machineSets'])"); do
+  check "NodeFeatureDiscovery instance" sh -c "oc get nodefeaturediscovery -A -o name | grep -q ."
+  check "GPU ClusterPolicy" sh -c "oc get clusterpolicy -o name | grep -q ."
+  PLATFORM=$(oc get infrastructure cluster -o jsonpath='{.status.platformStatus.type}' 2>/dev/null)
+  [ "$PLATFORM" = AWS ] || info "GPU MachineSets: not checked (platform ${PLATFORM:-unknown}; they are created on AWS only)"
+  [ "$PLATFORM" = AWS ] && for t in $(values "' '.join(m['instanceType'] for m in v['gpu']['machineSets'])"); do
     check "GPU MachineSet for $t with the nvidia.com/gpu taint" sh -c \
       "oc get machinesets.machine.openshift.io -n openshift-machine-api -o json | python3 -I -c \"import json,sys; ms=[m for m in json.load(sys.stdin)['items'] if m['spec']['template']['spec']['providerSpec']['value'].get('instanceType')=='$t']; sys.exit(0 if ms and any(x.get('key')=='nvidia.com/gpu' for x in ms[0]['spec']['template']['spec'].get('taints',[])) else 1)\""
   done

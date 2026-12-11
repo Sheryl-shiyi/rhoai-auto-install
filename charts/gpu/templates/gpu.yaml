@@ -1,5 +1,6 @@
 {{- /* From rhoai-maas-guide manifests/01-prerequisites/gpu/instances (Apache-2.0), without `mps` and `customConfig`, which the current CRDs dropped; see NOTICE. */}}
 {{- if .Values.gpu.enabled }}
+{{- if .Values.instances.nfd }}
 apiVersion: nfd.openshift.io/v1
 kind: NodeFeatureDiscovery
 metadata:
@@ -21,6 +22,8 @@ spec:
   operand:
     imagePullPolicy: IfNotPresent
     servicePort: 12000
+{{- end }}
+{{- if .Values.instances.clusterPolicy }}
 ---
 apiVersion: nvidia.com/v1
 kind: ClusterPolicy
@@ -112,4 +115,5 @@ spec:
     enabled: false
   gdrcopy:
     enabled: false
+{{- end }}
 {{- end }}

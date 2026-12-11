@@ -14,6 +14,11 @@ The pins in `values.yaml`, and why.
 | Cluster Observability Operator | channel `stable` | Automatic | as in the guide |
 | MaaS Postgres | `registry.redhat.io/rhel9/postgresql-16@sha256:18c881e2…` | — | as in the guide: one pod, 20Gi |
 
+**Manual approval has a side effect:** OLM holds every InstallPlan in a namespace that has one Manual
+Subscription. RHCL lives in `openshift-operators`, so other operators there stop updating on their
+own. install.sh approves only plans that hold RHCL's own operators (and, on OpenShift 4.20, the Service
+Mesh plan the GatewayClass needs) and stops on any other mix.
+
 **Matches rhoai-maas-guide commit `d2e6c3b` (2026-12-10).** Its tags are `rhoai3.5` and
 `rhoai3.5.2`; its main branch is validated on 3.5.4.
 

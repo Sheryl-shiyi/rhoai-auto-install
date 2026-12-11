@@ -12,8 +12,11 @@ We use the RHOAI release that rhoai-maas-guide is validated on. When the guide m
    `docs/versions.md` and `NOTICE` with the new guide commit.
 4. **Test on a fresh cluster** (`./install.sh`, `./verify.sh`), then upgrade the apps on top
    (maas-pulse: `scripts/verify-deployment.sh` and the five scenes).
-5. **Existing clusters:** re-run `./install.sh`. It approves only the InstallPlan for the new pinned
-   CSV. The RHOAI operator then upgrades in place. Check `oc get csv -n redhat-ods-operator`.
+5. **Existing clusters:** re-run `./install.sh`. OLM ignores `startingCSV` after the first install;
+   the pin is enforced by approval instead: install.sh approves only an InstallPlan that installs the
+   new pinned CSV (for RHCL, together with nothing but RHCL's own operators), then waits until that
+   CSV is the installed one. If OLM offers a different version than the pin, it stops and names it.
+   Check `oc get csv -n redhat-ods-operator`.
 
 After **any RHCL upgrade**, check that the Authorino serving certificate survived (see
 troubleshooting); `./verify.sh` checks it.

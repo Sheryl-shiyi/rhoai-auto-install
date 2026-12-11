@@ -22,7 +22,7 @@ spec:
         size: {{ .Values.monitoring.metrics.storage }}
     {{- end }}
   trustedCABundle:
-    customCABundle: ""
+    customCABundle: {{ .Values.trustedCABundle.customCABundle | default "" | quote }}
     managementState: Managed
 ---
 # A v2 DataScienceCluster: any component not listed would be Removed, so all are listed.

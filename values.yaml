@@ -41,6 +41,19 @@ operators:
     install: true
     channel: stable
 
+# Operator instances (the LeaderWorkerSetOperator, the Kuadrant CR, NFD and the GPU ClusterPolicy).
+# install.sh sets one to false when the cluster already has it, made by someone else.
+instances:
+  leaderWorkerSet: true
+  kuadrant: true
+  nfd: true
+  clusterPolicy: true
+
+# DSCInitialization's custom CA bundle (a proxy or corporate CA). install.sh carries over the one an
+# existing DSCI already has.
+trustedCABundle:
+  customCABundle: ""
+
 # DataScienceCluster components. Unlisted components are Removed in a v2 DSC.
 components:
   dashboard: true

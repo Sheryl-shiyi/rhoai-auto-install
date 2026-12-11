@@ -21,13 +21,13 @@ oc login --server=https://api.<cluster>:6443 ...
 | **GPU** | Node Feature Discovery, NVIDIA GPU Operator and ClusterPolicy, GPU MachineSets (L40S, A10G) with the `nvidia.com/gpu:NoSchedule` taint, **created at 0 replicas** | `gpu.enabled` (on) |
 | Monitoring | user-workload monitoring, Cluster Observability Operator, DSCI metrics (90 days) | `monitoring.enabled` (on) |
 
-Everything is set in one file, [`values.yaml`](values.yaml). Override it with `-f my-values.yaml`
-or `--set key=value`:
+Everything is set in one file, [`values.yaml`](values.yaml). Change it with `-f my-values.yaml` (a
+partial file is enough: it is layered on top of values.yaml, and `-f` can repeat) or `--set key=value`:
 
 ```bash
 ./install.sh --set gpu.enabled=false                    # no GPU layer
 ./install.sh --set maas.enabled=false                   # RHOAI without MaaS
-./install.sh --set gpu.replicas=1                       # start the GPU nodes at once
+./install.sh --set gpu.replicas=1                       # first install only: start the GPU nodes at once
 ```
 
 ## Requirements
@@ -36,7 +36,8 @@ or `--set key=value`:
 - A default StorageClass (the MaaS Postgres needs a volume).
 - For the GPU MachineSets: an **AWS** cluster. On other platforms the GPU operators are still
   installed, but you add GPU nodes yourself.
-- On your machine: `oc`, `helm` 3 and `python3`. Works with macOS's own bash 3.2.
+- On your machine: `oc`, `helm` 3 (Helm 4 is not tested), `python3` and `curl`. Works with macOS's own
+  bash 3.2.
 
 ## How the test clusters were provisioned
 
@@ -55,7 +56,9 @@ cert-manager, and optionally OpenShift Lightspeed. `install.sh` finds cert-manag
 alone; maas-pulse imports its OIDC demo realm into that Keycloak. The optional "Open Environment"
 AWS credentials are not needed: the GPU MachineSets go through the cluster's own machine API.
 
-Any other OpenShift 4.20+ cluster on AWS should work the same way. Each run's results are in
+Any other self-managed (installer-provisioned) OpenShift 4.20+ cluster on AWS should work the same
+way. Not ROSA (no MachineSets to clone), and not a cluster without a cloud LoadBalancer: the MaaS
+Gateway needs one. Each run's results are in
 [docs/versions.md](docs/versions.md#tested).
 
 ## How it works
@@ -80,7 +83,14 @@ rhoai-maas-guide, where each step depends on the last:
 8. **Verify**: `verify.sh`.
 
 It is safe to run again: existing namespaces, OperatorGroups and MachineSets are kept, and the
-Helm releases (in namespace `rhoai-auto-install`) are upgraded.
+Helm releases (in namespace `rhoai-auto-install`) are upgraded. On a cluster that is not clean, it
+stops before changing anything if a DataScienceCluster, the MaaS Gateway or its Postgres already
+exist without having come from this installer. Operators someone else installed are left alone, so
+are their instances (LeaderWorkerSet, Kuadrant, NFD, the GPU ClusterPolicy), and a custom CA bundle
+in an existing DSCInitialization is kept.
+
+The `maas`, `gpu` and `monitoring` switches are install-time choices: turning `maas` off later
+removes the Kuadrant CR and the DSC's MaaS component, but leaves the Gateway, Postgres and RHCL.
 
 ## For apps on top: the platform contract
 
@@ -89,12 +99,13 @@ An app can rely on this:
 - RHOAI at the version in [docs/versions.md](docs/versions.md), with MaaS through `aigateway`
   (an `AITenant` on `maas-default-gateway`), maas-api and its database.
 - RHCL ≥ 1.4.4 with `AUTH_SERVICE_TIMEOUT=2s`, Authorino with TLS and 3 replicas.
-- `maas-default-gateway` in `openshift-ingress` at `maas.<apps domain>`. **A namespace attaches
+- `maas-default-gateway` in `openshift-ingress` at `https://maas.<apps domain>`. As in
+  rhoai-maas-guide it also answers on plain HTTP (port 80): send credentials to `https://` only. **A namespace attaches
   routes by carrying the label `maas.opendatahub.io/gateway-access=true`**, so apps never edit the
   Gateway.
 - User-workload monitoring, so app ServiceMonitors and PodMonitors are scraped.
-- GPU nodes tainted `nvidia.com/gpu:NoSchedule` and labelled by NFD
-  (`nvidia.com/gpu.product`), once the GPU MachineSets are scaled up.
+- GPU nodes tainted `nvidia.com/gpu:NoSchedule` and labelled by the GPU operator's feature
+  discovery (`nvidia.com/gpu.product`), once the GPU MachineSets are scaled up.
 
 Apps must not create these platform objects themselves: the operators, the DSC/DSCI, Kuadrant,
 the Gateway.
@@ -126,6 +137,5 @@ See [docs/troubleshooting.md](docs/troubleshooting.md).
 ## Credits
 
 Parts of this repository are adapted from
-[rhoai-maas-guide](https://github.com/rh-aiservices-bu/rhoai-maas-guide) and
-[ai-accelerator](https://github.com/redhat-ai-services/ai-accelerator), both Apache-2.0. See
+[rhoai-maas-guide](https://github.com/rh-aiservices-bu/rhoai-maas-guide) (Apache-2.0); see
 [NOTICE](NOTICE). This repository is licensed under the Apache License 2.0.
